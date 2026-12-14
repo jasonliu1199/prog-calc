@@ -95,7 +95,6 @@ details>*:last-child{margin-bottom:12px}
 .grid button{min-width:44px;height:40px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:0 9px;font:15px "JetBrains Mono","Noto Sans HK",monospace}
 .exl button{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .exl b{display:block}.exl span{font-size:14px;color:var(--mute)}
-#hsw,#hsl{position:fixed;left:-9px;top:-9px;width:1px;height:1px;opacity:0;pointer-events:none}
 @media (min-width:900px){
  main{grid-template-columns:minmax(360px,420px) minmax(0,1fr);gap:28px;max-width:1240px;margin:0 auto;padding:0 16px}
  nav{display:none}
@@ -247,7 +246,7 @@ details>*:last-child{margin-bottom:12px}
  </section>
 </main>
 <div id="dlg" hidden><div class="box" role="dialog" aria-modal="true" id="box"></div></div>
-<input type="checkbox" id="hsw" switch aria-hidden="true" tabindex="-1"><label for="hsw" id="hsl" aria-hidden="true"></label>
+
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -704,11 +703,14 @@ function cxStr(v,polar){
 }
 
 /* ================= vibration ================= */
-const hsl=$('#hsl');
+/* Android: Vibration API. iPhone (iOS 18+ Safari): toggling a hidden switch checkbox gives a haptic tap,
+   but only inside a real user activation (click), so on iPhone it runs from the click handler. */
+const CANVIB=typeof navigator.vibrate==='function';
+function iosTap(){try{const l=document.createElement('label');l.setAttribute('aria-hidden','true');l.style.display='none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);document.head.appendChild(l);l.click();l.remove()}catch(e){}}
 function buzz(){
  if(!S.vib)return;
- let ok=false;try{ok=!!(navigator.vibrate&&navigator.vibrate(12))}catch(e){}
- if(!ok){try{hsl.click()}catch(e){}}
+ if(CANVIB){try{navigator.vibrate(12)}catch(e){}return}
+ iosTap();
 }
 
 /* ================= calculator state ================= */
@@ -1447,8 +1449,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.hidden)closeDl
 
 /* ================= events ================= */
 const cs=$('#case');
-cs.addEventListener('pointerdown',e=>{if(e.target.closest('[data-k]'))buzz()});
-cs.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k)});
+cs.addEventListener('pointerdown',e=>{if(CANVIB&&e.target.closest('[data-k]'))buzz()});
+cs.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){if(!CANVIB)buzz();press(b.dataset.k)}});
 $('#t-calc').onclick=()=>setTab('calc');
 $('#t-prog').onclick=()=>setTab('prog');
 $('#slots').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)loadSlot(+b.dataset.p)});
