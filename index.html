@@ -86,6 +86,7 @@ details>*:last-child{margin-bottom:12px}
 .note{font-size:13px;color:var(--mute);margin:0}
 .tog{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
 .tog input{width:22px;height:22px;accent-color:var(--org)}
+.hov{position:absolute;z-index:5}.hov label{position:absolute;display:block;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}.hov input{position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
 #dlg{position:fixed;inset:0;background:rgba(5,6,8,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 #dlg[hidden]{display:none}
 .box{background:#22252a;border:1px solid var(--line);border-radius:16px;padding:18px;width:100%;max-width:460px;max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
@@ -1450,7 +1451,24 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.hidden)closeDl
 /* ================= events ================= */
 const cs=$('#case');
 cs.addEventListener('pointerdown',e=>{if(CANVIB&&e.target.closest('[data-k]'))buzz()});
-cs.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){if(!CANVIB)buzz();press(b.dataset.k)}});
+cs.addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;const b=e.target.closest('[data-k]');if(b){if(!CANVIB&&b.tagName!=='LABEL')buzz();press(b.dataset.k)}});
+/* iPhone: Safari only gives a haptic tap when the user's own finger toggles a switch,
+   so each key gets an invisible <label><input switch></label> laid exactly over it. */
+{const IOSH=!CANVIB||/[?&]ioshap/.test(location.search),hits=document.querySelector('.hits');
+ if(IOSH&&hits){
+  const par=hits.parentNode,ov=document.createElement('div');ov.className='hov';
+  if(getComputedStyle(par).position==='static')par.style.position='relative';
+  par.appendChild(ov);
+  const rs=[...hits.querySelectorAll('[data-k]')];
+  const labs=rs.map(r=>{const l=document.createElement('label');l.dataset.k=r.dataset.k;l.dataset.keyRef=r.dataset.keyRef||'';l.setAttribute('aria-hidden','true');l.innerHTML='<input type="checkbox" switch tabindex="-1">';ov.appendChild(l);return l});
+  const place=()=>{const p=par.getBoundingClientRect(),o=hits.getBoundingClientRect();
+   Object.assign(ov.style,{left:(o.left-p.left)+'px',top:(o.top-p.top)+'px',width:o.width+'px',height:o.height+'px'});
+   rs.forEach((r,i)=>{const b=r.getBoundingClientRect();Object.assign(labs[i].style,{left:(b.left-o.left)+'px',top:(b.top-o.top)+'px',width:b.width+'px',height:b.height+'px'})})};
+  place();addEventListener('resize',place);addEventListener('load',place);if(window.ResizeObserver)new ResizeObserver(place).observe(par);
+  let held=null;const up=()=>{if(held){held.classList.remove('down');held=null}};
+  ov.addEventListener('pointerdown',e=>{const l=e.target.closest('label');if(!l)return;up();held=document.querySelector('.skin [data-key="'+l.dataset.keyRef+'"]');if(held)held.classList.add('down')});
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>ov.addEventListener(t,up));
+ }}
 $('#t-calc').onclick=()=>setTab('calc');
 $('#t-prog').onclick=()=>setTab('prog');
 $('#slots').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)loadSlot(+b.dataset.p)});
