@@ -1147,7 +1147,7 @@ function render(){
   case 'pause':a=esc(label||'');b=(vm.rl?PL(vm.rl):'')+valHTML(vm.shown,vm.mode);break;
   case 'ask':{const s=vm.ask;
    if(s.fv){a=lineHTML(true);b=PL(s.v+'?')+valHTML(askGet(s),vm.mode);break}
-   a=esc(s.v)+'?'+(inp.length?' ':'')+lineHTML(true);b=inp.length?'':valHTML(askGet(s),vm.mode);break}
+   a=esc(s.v)+'?'+(inp.length?' ':'')+lineHTML(true);b=valHTML(askGet(s),vm.mode);break}
   case 'sel':a='Prog 1~4?';l2.className='l2 sm';b='<div class="mn c2">'+P.map((p,k)=>'<span>'+(k+1)+':'+esc(p.name||(p.code.trim()?'未命名':'（空）'))+'</span>').join('')+'</div>';break;
   case 'confirm':a=esc(vm.confirm.title)+'<i class="cur"></i>';b=done&&res!=null?valHTML(res,resMode):segHTML({m:'0'});break;
   case 'dedit':{const it=deItems()[vm.de.i];a=inp.length?lineHTML(true):esc(deLabel(it));b=valHTML(S.data[it[1]][it[0]],'COMP');break}
@@ -1176,7 +1176,7 @@ function render(){
     if(note){l2.className='l2 sm';b=esc(note)}else b=(vm.rl&&label?PL(vm.rl):'')+(res==null?segHTML({m:'0'}):valHTML(res,resMode));
    }else{
     a=lineHTML(true);
-    if(note&&!inp.length){l2.className='l2 sm';b=esc(note)}else b=inp.length?'':segHTML({m:'0'});
+    if(note&&!inp.length){l2.className='l2 sm';b=esc(note)}else b=res!=null?valHTML(res,resMode):segHTML({m:'0'});
    }
  }
  l1.innerHTML=a;l2.innerHTML=b;
