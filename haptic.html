@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>震動測試</title>
+<style>
+body{font:17px -apple-system,sans-serif;background:#16181b;color:#eee;margin:0;padding:18px;line-height:1.45}
+h1{font-size:20px;margin:0 0 10px}
+.t{background:#24272b;border-radius:14px;padding:14px;margin:12px 0}
+.t b{display:block;margin-bottom:8px}
+button,.lbtn{display:block;width:100%;padding:16px;border:0;border-radius:12px;background:#3a6df0;color:#fff;font:600 18px -apple-system,sans-serif;text-align:center;-webkit-user-select:none;user-select:none}
+.lbtn input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+input[switch]{transform:scale(1.6);margin:8px 14px}
+#info{font:13px ui-monospace,monospace;color:#9aa;word-break:break-all}
+.hid{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head><body>
+<h1>震動測試（逐個試，記低邊個有震）</h1>
+<div id="info"></div>
+
+<div class="t"><b>A. 直接撥呢個開關</b>
+<input type="checkbox" switch> ← 用手指撥</div>
+
+<div class="t"><b>B. 撳掣（而家計算機用緊嘅方法）</b>
+<button id="b">B 撳我</button></div>
+
+<div class="t"><b>C. 撳掣（隱形開關放喺頁面入面）</b>
+<label class="hid" id="cl"><input type="checkbox" switch></label>
+<button id="c">C 撳我</button></div>
+
+<div class="t"><b>D. 個掣本身就係開關嘅 label</b>
+<label class="lbtn"><input type="checkbox" switch>D 撳我</label></div>
+
+<div class="t"><b>E. 網頁震動 API（Android 用）</b>
+<button id="e">E 撳我</button></div>
+
+<script>
+document.getElementById('info').textContent=navigator.userAgent+' | vibrate:'+(typeof navigator.vibrate);
+document.getElementById('b').addEventListener('click',()=>{const l=document.createElement('label');l.setAttribute('aria-hidden','true');l.style.display='none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);document.head.appendChild(l);l.click();l.remove()});
+document.getElementById('c').addEventListener('click',()=>document.getElementById('cl').click());
+document.getElementById('e').addEventListener('click',()=>{try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}});
+</script>
+</body></html>
