@@ -154,6 +154,7 @@ details>*:last-child{margin-bottom:12px}
 .ghost{right:3cqw;bottom:1.6cqw;font:8.6cqw/13.4cqw Seg,monospace;opacity:.035;transform:scaleY(1.32);transform-origin:100% 100%}
 .cur{height:6cqw;width:.5cqw;vertical-align:-1cqw}
 .cur.ow{width:3.4cqw;height:.5cqw;margin:0 -3.4cqw 0 0}
+.cur.blk{width:3.4cqw;margin:0 -3.4cqw 0 0}
 @media (min-width:900px){.case{width:min(100%,calc((100dvh - 90px) * 81.2 / 163.2),460px)}}
 
 .lcd>div{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0);white-space:nowrap;padding:0;margin:0}
@@ -796,13 +797,16 @@ function exec(){
  runSrc(srcOf(a),'',{comp:true},S.mode==='STAT'?'COMP':S.mode);
  if(lastRun)lastRun.inp=a;
 }
+/* input area holds 99 bytes (one per key entry); with 8 or fewer left the cursor turns into a flashing block */
+const MAXB=99,LOWB=8;
 function insert(tok){
  const t=TOK(tok);
  if(done&&vm.st==='idle'){
   done=false;view=null;label='';note='';
   if(CONT.has(t.s)){inp=[TOK('Ans')];cur=1}else{inp=[];cur=0}
  }
- if(!S.ins&&cur<inp.length)inp.splice(cur,1,t);else inp.splice(cur,0,t);
+ if(!S.ins&&cur<inp.length)inp.splice(cur,1,t);
+ else{if(inp.length>=MAXB)return;inp.splice(cur,0,t)}
  cur++;
 }
 function clearLine(){inp=[];cur=0;done=false;res=null;pend=null;view=null;note='';label='';hidx=null;vm.rl=''}
@@ -1095,7 +1099,7 @@ function insertConstAsk(){listMode('const')}
 const lineHTML=withCur=>{
  let h='';
  for(let k=0;k<=inp.length;k++){
-  if(withCur&&k===cur)h+=`<i class="cur${S.ins?'':' ow'}"></i>`;
+  if(withCur&&k===cur)h+=`<i class="cur${MAXB-inp.length<=LOWB?' blk':S.ins?'':' ow'}"></i>`;
   if(k<inp.length)h+=esc(inp[k].d);
  }
  return h;
@@ -1232,7 +1236,7 @@ function lcdCells(el){
    if(c==='\n')continue;
    out.push({c:c==='　'?' ':c,bl});if(!LCDF[c]&&/[⺀-￿]/.test(c)&&c!=='　')out.push({c:null,bl})}}
   else if(ch.nodeType===1){
-   if(ch.classList.contains('cur')){cur=out.length;ow=ch.classList.contains('ow')}
+   if(ch.classList.contains('cur')){cur=out.length;ow=ch.classList.contains('blk')?'blk':ch.classList.contains('ow')}
    else if(ch.tagName==='BR')out.push({c:'\n'});
    else walk(ch,bl||ch.classList.contains('blink'))}}};
  walk(el,false);return{cells:out,cur,ow};
@@ -1288,7 +1292,8 @@ function drawLCD(){
  if($('#l1').classList.contains('ra')&&vis.length<L1.n)vis=[...Array(L1.n-vis.length).fill(null),...vis];
  lcdText([vis],L1.x0,L1.y0,L1.cp,L1.dx,L1.dy,L1.dw,L1.dh,0,T,P);
  if(a.cur!=null){const i=a.cur-lcdOff,x=L1.x0+i*L1.cp;
-  P[1]+=a.ow?`M${(x).toFixed(3)},${(L1.y0+L1.dy*7).toFixed(3)}h${(L1.dx*4+L1.dw).toFixed(3)}v.36h-${(L1.dx*4+L1.dw).toFixed(3)}z`
+  P[1]+=a.ow==='blk'?`M${x.toFixed(3)},${L1.y0.toFixed(3)}h${(L1.dx*4+L1.dw).toFixed(3)}v${(L1.dy*6+L1.dh).toFixed(3)}h-${(L1.dx*4+L1.dw).toFixed(3)}z`
+   :a.ow?`M${(x).toFixed(3)},${(L1.y0+L1.dy*7).toFixed(3)}h${(L1.dx*4+L1.dw).toFixed(3)}v.36h-${(L1.dx*4+L1.dw).toFixed(3)}z`
    :`M${(x-.05).toFixed(3)},${L1.y0.toFixed(3)}h.7v${(L1.dy*6+L1.dh).toFixed(3)}h-.7z`}
  if(lcdOff>0)extra+=AL;
  if(n>lcdOff+L1.n)extra+=AR;
