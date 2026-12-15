@@ -1322,6 +1322,11 @@ function drawLCD(){
   /* an integer always shows its decimal point after the last digit, as on the real display (not in BASE-N) */
   const lastC=cells[cells.length-1];
   if(lastC&&/[0-9]/.test(lastC.ch||'')&&!cells.some(c=>c.dp)&&cells.every(c=>/[0-9\-−]/.test(c.ch||''))&&!(bi&&/^[dHbo]$/.test(bi)))lastC.dp=1;
+  /* the minus sign has its own cell left of the 10 digits (BASE DEC shows −2147483648 in full);
+     only a single leading sign, so screens like Formula No. "-  -" keep their dashes */
+  let sign=null;
+  if(cells.length&&/[-−]/.test(cells[0].ch||'')&&!cells[0].dp&&!cells.slice(1).some(c=>/[-−]/.test(c.ch||'')))sign=cells.shift();
+  if(sign){const d=lcdSeg(L2.x0-L2.p,L2.y0,L2.w,L2.h,L2.th,L2.tv,L2.sk,'g',L2.cf,L2.gm);sign.bl?segsB+=d:segs+=d}
   const v=cells.slice(-10),o=10-v.length;
   v.forEach((c,i)=>{const x=L2.x0+(o+i)*L2.p,d=lcdSeg(x,L2.y0,L2.w,L2.h,L2.th,L2.tv,L2.sk,c.s,L2.cf,L2.gm);c.bl?segsB+=d:segs+=d;
    if(c.dp)P[c.bl?1:0]+=`M${(x+L2.dp[0]).toFixed(3)},${(L2.y0+L2.dp[1]).toFixed(3)}h${L2.dp[2]}v${L2.dp[3]}h-${L2.dp[2]}z`});
