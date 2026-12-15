@@ -1129,7 +1129,8 @@ function render(){
   if(vm.st==='pause')ind.push('Disp');
   if(['ask','pause','run'].includes(vm.st)&&!(vm.origin&&(vm.origin.comp||vm.origin.fmla!=null)))ind.push('PRGM');
   if(!S.ins)ind.push('INS');
-  if(vm.st==='idle'&&!done&&hist.length)ind.push('▲');
+  /* replay: ▲ while there is an older calculation to recall, also with an answer shown */
+  if(vm.st==='idle'&&hist.length&&(hidx==null||hidx>0))ind.push('▲');
   if(vm.st==='list')ind.push('⇕');
   if(vm.st==='idle'&&done&&res!=null&&resMode==='CMPLX'&&(isC(res)||resFlags.cdisp==='polar'||S.cfmt==='polar'))ind.push('R⇔I');
   if(vm.st==='idle'&&done&&res!=null&&resMode==='CMPLX'&&(resFlags.cdisp==='polar'||(resFlags.cdisp!=='rect'&&S.cfmt==='polar')))ind.push('r∠θ');
