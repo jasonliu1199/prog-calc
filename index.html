@@ -922,7 +922,12 @@ const kh=k=>{
  document.querySelector('.hits').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.k){e.preventDefault();buzz();press(e.target.dataset.k)}});}
 const DIG={'0':0,'1':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9};
 
+/* auto power off after about 10 minutes without a key press (not while a program is running) */
+const APO=10*60*1000;let apoT=0;
+function powerOff(){clearTimeout(vm.timer);vm.st='off';S.shift=S.alpha=false;pend=null;clearLine();save();render()}
+function poke(){clearTimeout(apoT);apoT=setTimeout(()=>{if(vm.st==='off')return;if(vm.st==='run')return poke();powerOff()},APO)}
 function press(id){
+ poke();
  if(vm.st==='off'){if(id==='on'){vm.st='idle';clearLine();render()}return}
  if(id==='shift'){S.alpha=false;S.shift=!S.shift;return render()}
  if(id==='alpha'){S.shift=false;S.alpha=!S.alpha;return render()}
@@ -930,7 +935,7 @@ function press(id){
  if(vm.st==='look'){if(id==='left'||id==='right')vm.look.o=Math.max(0,Math.min(vm.look.max,vm.look.o+(id==='right'?1:-1)));else if(id==='ac'||id==='prog')vm.st='ask';return render()}
  if(id==='fmla'&&sh&&vm.st==='ask'&&vm.ask&&vm.ask.fv){const k=vm.origin&&vm.origin.fmla;if(k!=null){const t=String(k+1).padStart(2,'0')+':'+FLOOK[k];vm.look={t,o:0,max:Math.max(0,[...t].length-16)};vm.st='look'}return render()}
  if(id==='on')return ac();
- if(id==='ac'){if(sh){clearTimeout(vm.timer);vm.st='off';clearLine();save();return render()}return ac()}
+ if(id==='ac'){if(sh)return powerOff();return ac()}
  if(id==='prog'&&sh){if(['menu','list','confirm','err','sel','contrast','pscr'].includes(vm.st)){vm.st='idle';clearLine()}return render()}
  switch(vm.st){
   case 'run':return render();
@@ -1492,7 +1497,7 @@ pname.addEventListener('input',()=>{P[UI.slot].name=pname.value;touch(UI.slot)})
 pmode.addEventListener('change',()=>{P[UI.slot].mode=pmode.value;touch(UI.slot);check()});
 $('#run').onclick=()=>{
  if(['run','pause','ask'].includes(vm.st))clearTimeout(vm.timer);
- vm.st='idle';S.shift=S.alpha=false;pend=null;
+ vm.st='idle';S.shift=S.alpha=false;pend=null;poke();
  if(matchMedia('(max-width:899px)').matches)setTab('calc');
  runProg(UI.slot);
 };
@@ -1561,7 +1566,7 @@ async function push(k){
 
 /* ================= boot ================= */
 setTab(matchMedia('(min-width:900px)').matches?'calc':UI.tab);
-loadSlot(UI.slot);renderVars();renderData();
+loadSlot(UI.slot);renderVars();renderData();poke();
 
 render();
 }
