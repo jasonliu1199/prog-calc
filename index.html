@@ -926,8 +926,44 @@ const DIG={'0':0,'1':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9};
 const APO=10*60*1000;let apoT=0;
 function powerOff(){clearTimeout(vm.timer);vm.st='off';S.shift=S.alpha=false;pend=null;clearLine();save();render()}
 function poke(){clearTimeout(apoT);apoT=setTimeout(()=>{if(vm.st==='off')return;if(vm.st==='run')return poke();powerOff()},APO)}
+/* DIAGNOSTIC self-test (SHIFT + 7 + ON): DIAGNOSTIC/AC -> 9 all segments -> SHIFT: all black, test pattern 1,
+   test pattern 2, GY-347 VerA P- -> AC: memory check (clears memory) -> AC: contrast 00-1F -> AC: key test -> TEST OK */
+const DKEYS=['shift','alpha','up','right','mode','prog','fmla','left','down','inv','cube',
+ 'frac','sqrt','sq','pow','log','ln','neg','dms','hyp','sin','cos','tan','rcl','eng','lp','rp','comma','mplus',
+ '7','8','9','del','ac','4','5','6','mul','div','1','2','3','add','sub','0','dot','exp','ans','eq'];
+const DGPAT=['all','black','patA','patB'];
+let kseq=[];
+function diagStart(){clearTimeout(vm.timer);S.shift=S.alpha=false;pend=null;clearLine();vm.st='diag';vm.dg={s:'start',n:0};render()}
+function diagEnd(){vm.st='idle';vm.dg=null;S.ctr=Math.min(S.ctr,CTRMAX);clearLine();save();render()}
+/* the self-test clears the calculator's memory and setup; the P1-P4 programs are kept (they live in the editor and cloud sync) */
+function diagReset(){
+ for(const v of VARS)S.vars[v]=0;S.ans=0;S.fv={};S.data=[];
+ Object.assign(S,{ang:'D',mode:'COMP',stype:'1VAR',base:10,disp:{k:'Norm',n:1},fmode:'ab/c',cfmt:'rect',freq:true,ctr:CTRDEF,ins:true});
+ hist=[];hidx=null;lastRun=null;res=null;save();renderVars();renderData();
+}
+function diagKey(id){
+ const g=vm.dg;
+ if(id==='on')return diagEnd();
+ switch(g.s){
+  case 'start':if(id==='9')g.s='all';break;
+  case 'all':if(id==='shift')g.s='black';break;
+  case 'black':if(id==='shift')g.s='patA';break;
+  case 'patA':if(id==='shift')g.s='patB';break;
+  case 'patB':if(id==='shift')g.s='ver';break;
+  case 'ver':if(id==='ac'){diagReset();g.s='sum'}break;
+  case 'sum':if(id==='ac'){g.s='ctr';g.c0=S.ctr}break;
+  /* contrast test runs over the full 00-1F; the level goes back when the test ends */
+  case 'ctr':if(id==='left'||id==='right')S.ctr=Math.max(0,Math.min(0x1f,S.ctr+(id==='right'?1:-1)));else if(id==='ac'){S.ctr=g.c0;g.s='keys';g.n=0}break;
+  case 'keys':if(id===DKEYS[g.n]&&++g.n===DKEYS.length)g.s='ok';break;
+  case 'ok':if(id==='ac')return diagEnd();break;
+ }
+ render();
+}
 function press(id){
  poke();
+ {const now=Date.now();kseq.push({id,t:now});if(kseq.length>3)kseq.shift();
+  if(id==='on'&&kseq.length===3&&kseq[0].id==='shift'&&kseq[1].id==='7'&&now-kseq[0].t<4000){kseq=[];return diagStart()}}
+ if(vm.st==='diag')return diagKey(id);
  if(vm.st==='off'){if(id==='on'){vm.st='idle';clearLine();render()}return}
  if(id==='shift'){S.alpha=false;S.shift=!S.shift;return render()}
  if(id==='alpha'){S.shift=false;S.alpha=!S.alpha;return render()}
@@ -1147,7 +1183,7 @@ function render(){
   if(vm.st==='idle'&&done&&res!=null&&resMode==='CMPLX'&&(isC(res)||resFlags.cdisp==='polar'||S.cfmt==='polar'))ind.push('R⇔I');
   if(vm.st==='idle'&&done&&res!=null&&resMode==='CMPLX'&&(resFlags.cdisp==='polar'||(resFlags.cdisp!=='rect'&&S.cfmt==='polar')))ind.push('r∠θ');
   if(vm.st==='dedit'){const n=deItems().length;if(vm.de.i>0)ind.push('▲');if(vm.de.i<n-1)ind.push('▼')}
-  if((vm.st==='menu'&&!vm.menu.digits)||vm.st==='err'||vm.st==='contrast'||(vm.st==='list'&&vm.list.fresh))ind.length=0;
+  if((vm.st==='menu'&&!vm.menu.digits)||vm.st==='err'||vm.st==='contrast'||vm.st==='diag'||(vm.st==='list'&&vm.list.fresh))ind.length=0;
   if(vm.st==='list'&&vm.list.fresh)ind.push('⇕');
   if(vm.st==='pscr'){ind.length=0;ind.push('PRGM');const ar=P.map((p,k)=>p.code.trim()?k+1:'').join('');if(ar)ind.push('P:'+ar)}
  }
@@ -1167,6 +1203,11 @@ function render(){
   case 'dedit':{const it=deItems()[vm.de.i];a=inp.length?lineHTML(true):esc(deLabel(it));b=valHTML(S.data[it[1]][it[0]],'COMP');break}
   case 'look':a=esc(vm.look.t);b='';break;
   case 'pscr':a=esc(vm.ps.kind+' Program');b='<span class="m">P-1234 '+String(freeBytes()).padStart(3,' ')+'</span>';break;
+  case 'diag':{const g=vm.dg,TX={start:['DIAGNOSTIC','AC'],ver:['GY-347 VerA P-','AC'],sum:['SUM-DF51-OK R-OK',''],ok:['TEST OK','']}[g.s];
+   if(TX){a=esc(TX[0]);b=TX[1]?smallTxt(TX[1]):''}
+   else if(g.s==='ctr'){l2.className='l2 nodp';b=`<span class="m">${S.ctr.toString(16).toUpperCase().padStart(2,'0')}</span>`}
+   else if(g.s==='keys'){l2.className='l2 nodp';b=`<span class="m">${String(g.n).padStart(2,'0')}</span>`}
+   break}
   case 'contrast':a='◀LIGHT     DARK▶';b='<span class="m">PrOG-50</span>';break;
   case 'menu':{
    const m=vm.menu;l2.className='l2 sm';
@@ -1263,7 +1304,23 @@ function lcdText(rows,x0,y0,cp,dx,dy,dw,dh,rowp,T,P){
 function drawLCD(){
  const sv=$('#lcdv');if(!sv)return;
  const G=LCDG,L1=G.L1,L2=G.L2,T=[],P=['',''];let segs='',segsB='',extra='';
- if(vm.st!=='off'){
+ if(vm.st==='diag'&&DGPAT.includes(vm.dg.s)){
+  /* display test: every segment, all black, then two checkerboard patterns (exact real patterns unverified) */
+  const k=vm.dg.s,full=k==='all'||k==='black',on=i=>full||((i%2+2)%2===(k==='patA'?0:1));
+  for(let i=0;i<L1.n;i++){const x=L1.x0+i*L1.cp;
+   if(k==='black'){P[0]+=`M${x.toFixed(3)},${L1.y0.toFixed(3)}h${(L1.dx*4+L1.dw).toFixed(3)}v${(L1.dy*6+L1.dh).toFixed(3)}h-${(L1.dx*4+L1.dw).toFixed(3)}z`;continue}
+   for(let r=0;r<7;r++)for(let c=0;c<5;c++)if(full||on(i*5+c+r))P[0]+=`M${(x+c*L1.dx).toFixed(3)},${(L1.y0+r*L1.dy).toFixed(3)}h${L1.dw}v${L1.dh}h-${L1.dw}z`}
+  for(let i=-1;i<10;i++)if(on(i)){const x=L2.x0+i*L2.p;segs+=lcdSeg(x,L2.y0,L2.w,L2.h,L2.th,L2.tv,L2.sk,i<0?'g':'abcdefg',L2.cf,L2.gm);
+   if(i>=0)P[0]+=`M${(x+L2.dp[0]).toFixed(3)},${(L2.y0+L2.dp[1]).toFixed(3)}h${L2.dp[2]}v${L2.dp[3]}h-${L2.dp[2]}z`}
+  [0,1].forEach(i=>{if(on(i))segs+=lcdSeg(53+i*2.35,12.1,1.8,4.3,.45,.55,.3,'abcdefg')});
+  if(on(0)){P[0]+='M51.5,14h1.2v.5h-1.2z';extra+='<text class="li" x="54.4" y="20.2" style="font-size:1.6px">×10</text>'}
+  const IND=[['S',3],['A',5.9],['M',8.9],['STO',11.8],['SD',17.1],['REG',20.7],['PRGM',25.3],['FIX',47.3],['r∠θ',51.0],['R⇔I',53.4]];
+  IND.forEach(([t,x],i)=>{if(on(i))extra+=`<text class="li" x="${x}" y="3.75">${esc(t)}</text>`});
+  if(on(1))extra+='<rect x="28.2" y="2.05" width="3.7" height="1.95" rx=".25" class="lk"/><text class="li lw" x="30.05" y="3.62" style="font-size:1.6px">Disp</text>';
+  if(on(0))extra+='<rect x="41.11" y="2.1" width="1.5" height="1.85" rx=".25" class="lb"/><text class="li" x="41.86" y="3.62" style="font-size:1.6px">D</text>';
+  if(on(0))extra+='<polygon points="56.9,2.9 57.6,1.7 58.3,2.9"/><polygon points="2,8.98 3.3,8.23 3.3,9.73"/>';
+  if(on(1))extra+='<polygon points="56.9,3.3 57.6,4.5 58.3,3.3"/><polygon points="57.5,8.98 56.2,8.23 56.2,9.73"/>';
+ }else if(vm.st!=='off'){
  /* indicators */
  const on=new Set([...$('#ind').children].map(s=>s.textContent));
  const IP={S:[2.3,3.7],A:[5.2,6.6],M:[8.2,9.6],STO:[10.3,13.3],RCL:[12.5,15.5],SD:[15.9,18.3],REG:[19,22.4],PRGM:[23,27.6],CMPLX:[23,27.6],hyp:[28.2,31.8],FIX:[45.6,49],SCI:[45.6,49]};
@@ -1322,7 +1379,7 @@ function drawLCD(){
   }
   /* an integer always shows its decimal point after the last digit, as on the real display (not in BASE-N) */
   const lastC=cells[cells.length-1];
-  if(lastC&&/[0-9]/.test(lastC.ch||'')&&!cells.some(c=>c.dp)&&cells.every(c=>/[0-9\-−]/.test(c.ch||''))&&!(bi&&/^[dHbo]$/.test(bi)))lastC.dp=1;
+  if(lastC&&/[0-9]/.test(lastC.ch||'')&&!cells.some(c=>c.dp)&&cells.every(c=>/[0-9\-−]/.test(c.ch||''))&&!(bi&&/^[dHbo]$/.test(bi))&&!l2.classList.contains('nodp'))lastC.dp=1;
   /* the minus sign has its own cell left of the 10 digits (BASE DEC shows −2147483648 in full);
      only a single leading sign, so screens like Formula No. "-  -" keep their dashes */
   let sign=null;
@@ -1359,7 +1416,7 @@ function drawLCD(){
  }
  }
  const ck=(typeof S!=='undefined'&&S.ctr!=null)?S.ctr:CTRDEF;
- sv.innerHTML=`<g class="ink" style="opacity:${(.3+.7*ck/CTRMAX).toFixed(3)}">${extra}<path d="${P[0]}"/><path class="blink" d="${P[1]}"/><path class="s7" d="${segs}"/><path class="s7 blink" d="${segsB}"/>${T.join('')}</g>`;
+ sv.innerHTML=`<g class="ink" style="opacity:${Math.min(1,.3+.7*ck/CTRMAX).toFixed(3)}">${extra}<path d="${P[0]}"/><path class="blink" d="${P[1]}"/><path class="s7" d="${segs}"/><path class="s7 blink" d="${segsB}"/>${T.join('')}</g>`;
 }
 {const _r=render;render=function(){_r();drawLCD()}}
 
