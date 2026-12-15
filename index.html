@@ -309,9 +309,11 @@ const STATV=['n','Σx','Σx²','Σy','Σy²','Σxy','Σx³','Σx²y','Σx⁴','x
 const STATP=['x̂','ŷ','x̂1','x̂2'];
 
 /* ================= state ================= */
-const S={vars:Object.fromEntries([...VARS].map(v=>[v,0])),ans:0,ang:'D',mode:'COMP',stype:'1VAR',base:10,disp:{k:'Norm',n:1},fmode:'ab/c',cfmt:'rect',freq:true,contrast:7,data:[],fv:{},vib:true,shift:false,alpha:false,ins:true};
+const S={vars:Object.fromEntries([...VARS].map(v=>[v,0])),ans:0,ang:'D',mode:'COMP',stype:'1VAR',base:10,disp:{k:'Norm',n:1},fmode:'ab/c',cfmt:'rect',freq:true,ctr:0x13,data:[],fv:{},vib:true,shift:false,alpha:false,ins:true};
 let P=EX.map(e=>({name:e.name+'（範例）',code:e.code,mode:'COMP',updated:0}));
 const UI={tab:'calc',slot:0};
+/* LCD contrast: hex levels 00–14 in normal use (self-test shows 00–1F), default 13 */
+const CTRMAX=0x14,CTRDEF=0x13,ctrStep=d=>{S.ctr=Math.max(0,Math.min(CTRMAX,S.ctr+d));save()};
 const numOk=v=>typeof v==='number'&&isFinite(v)||!!v&&typeof v==='object'&&isFinite(v.re)&&isFinite(v.im);
 try{
  const j=JSON.parse(localStorage.getItem(KEY)||'null');
@@ -327,6 +329,7 @@ try{
   if(Array.isArray(j.data))S.data=j.data.filter(p=>p&&isFinite(p.x)).map(p=>({x:+p.x,y:+p.y||0,f:isFinite(p.f)?+p.f:1}));
   if(j.fv&&typeof j.fv==='object')for(const k in j.fv)if(typeof j.fv[k]==='number')S.fv[k]=j.fv[k];
   if(j.vib===false)S.vib=false;
+  if(Number.isInteger(j.ctr)&&j.ctr>=0&&j.ctr<=CTRMAX)S.ctr=j.ctr;
   if(Array.isArray(j.P))j.P.forEach((p,k)=>{if(k<4&&p&&typeof p.code==='string')P[k]={name:String(p.name||''),code:p.code,mode:['COMP','CMPLX','BASE'].includes(p.mode)?p.mode:'COMP',updated:+p.updated||0}});
   if(j.UI){if(j.UI.tab==='prog')UI.tab='prog';if(j.UI.slot>=0&&j.UI.slot<4)UI.slot=j.UI.slot|0}
  }
@@ -937,7 +940,7 @@ function press(id){
    return render();
   case 'sel':{const d=DIG[id];if(d>=1&&d<=4)return runProg(d-1);return render()}
   case 'contrast':
-   if(id==='left'||id==='right'){S.contrast=Math.max(0,Math.min(9,S.contrast+(id==='right'?1:-1)));save()}
+   if(id==='left'||id==='right')ctrStep(id==='right'?1:-1);
    return render();
   case 'confirm':{
    const f=vm.confirm&&vm.confirm.fn;
@@ -970,7 +973,7 @@ function press(id){
    const m=vm.menu;
    if(m.digits){const d=DIG[id];if(d!=null&&d>=m.digits[0]&&d<=m.digits[1]){vm.st='idle';clearLine();m.digits[2](d);save()}return render()}
    const pg=m.pgs;
-   if(m.title==='MODE'&&(id==='add'||id==='sub')){S.contrast=Math.max(0,Math.min(9,S.contrast+(id==='add'?1:-1)));save();return render()}
+   if(m.title==='MODE'&&(id==='add'||id==='sub')){ctrStep(id==='add'?1:-1);return render()}
    if(id==='left'||id==='up'){m.pg=(m.pg-1+pg.length)%pg.length;return render()}
    if(id==='right'||id==='down'){m.pg=(m.pg+1)%pg.length;return render()}
    let it=DIG[id]!=null&&pg[m.pg].find(x=>x[0]===id);
@@ -1344,8 +1347,8 @@ function drawLCD(){
   }
  }
  }
- const ck=(typeof S!=='undefined'&&S.contrast!=null)?S.contrast:7;
- sv.innerHTML=`<g class="ink" style="opacity:${Math.min(1,.3+.1*ck).toFixed(2)}">${extra}<path d="${P[0]}"/><path class="blink" d="${P[1]}"/><path class="s7" d="${segs}"/><path class="s7 blink" d="${segsB}"/>${T.join('')}</g>`;
+ const ck=(typeof S!=='undefined'&&S.ctr!=null)?S.ctr:CTRDEF;
+ sv.innerHTML=`<g class="ink" style="opacity:${(.3+.7*ck/CTRMAX).toFixed(3)}">${extra}<path d="${P[0]}"/><path class="blink" d="${P[1]}"/><path class="s7" d="${segs}"/><path class="s7 blink" d="${segsB}"/>${T.join('')}</g>`;
 }
 {const _r=render;render=function(){_r();drawLCD()}}
 
