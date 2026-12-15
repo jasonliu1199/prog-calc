@@ -1208,7 +1208,7 @@ function render(){
    else if(g.s==='ctr'){l2.className='l2 nodp';b=`<span class="m">${S.ctr.toString(16).toUpperCase().padStart(2,'0')}</span>`}
    else if(g.s==='keys'){l2.className='l2 nodp';b=`<span class="m">${String(g.n).padStart(2,'0')}</span>`}
    break}
-  case 'contrast':a='◀LIGHT     DARK▶';b='<span class="m">PrOG-50</span>';break;
+  case 'contrast':a='◀LIGHT     DARK▶';b='<span class="m">CASIO</span>';break;
   case 'menu':{
    const m=vm.menu;l2.className='l2 sm';
    if(m.digits){a=esc(m.title)}
@@ -1267,7 +1267,7 @@ return R})();
 const LCDG={L1:{x0:4.6772,y0:5.1443,cp:3.193,dx:0.5413,dy:0.7698,dw:0.4849,dh:0.7809,n:16},
  L2:{x0:6.077,y0:12.071,p:4.486,w:3.4115,h:8.579,th:.883,tv:1.0517,sk:.5117,cf:-.105,gm:-.175,dp:[3.5417,8.442,.7838,.7838]},
  SEG:{'0':'abcdef','1':'bc','2':'abdeg','3':'abcdg','4':'bcfg','5':'acdfg','6':'acdefg','7':'abc','8':'abcdefg','9':'abcdfg','-':'g','−':'g',' ':'',
-  A:'abcefg',a:'abcefg',b:'cdefg',B:'cdefg',C:'adef',c:'deg',d:'bcdeg',D:'bcdeg',E:'adefg',e:'adefg',F:'aefg',f:'aefg',r:'eg',o:'cdeg',n:'ceg',u:'cde',P:'abefg',H:'bcefg',L:'def',G:'acdef',O:'abcdef','⌟':'cd','°':'abfg','_':'d'}};
+  A:'abcefg',a:'abcefg',b:'cdefg',B:'cdefg',C:'adef',c:'deg',d:'bcdeg',D:'bcdeg',E:'adefg',e:'adefg',F:'aefg',f:'aefg',r:'eg',o:'cdeg',n:'ceg',u:'cde',P:'abefg',H:'bcefg',L:'def',G:'acdef',O:'abcdef',S:'acdfg',I:'bc','⌟':'cd','°':'abfg','_':'d'}};
 let lcdOff=0;
 function lcdSeg(x,y,w,h,th,tv,sk,on,cf=.12,gm=0){
  const P=(px,py)=>[px+sk*(1-(py-y)/h),py],m=y+h/2+gm,c=tv*cf,
