@@ -1103,7 +1103,7 @@ const lineHTML=withCur=>{
 const smallTxt=t=>`<span class="t">${esc(t)}</span>`;
 function valHTML(v,mode){
  if(mode==='BASE'){
-  try{return`<span class="m">${baseStr(bchk(Re(v)))}</span><span class="bi">${{10:'d',16:'h',2:'b',8:'o'}[S.base]}</span>`}catch(e){return smallTxt('Math ERROR')}
+  try{return`<span class="m">${baseStr(bchk(Re(v)))}</span><span class="bi">${{10:'d',16:'H',2:'b',8:'o'}[S.base]}</span>`}catch(e){return smallTxt('Math ERROR')}
  }
  {const pol=resFlags.cdisp==='polar'||(resFlags.cdisp!=='rect'&&S.cfmt==='polar'&&mode==='CMPLX');
  if(isC(v)||pol){const im=view&&view.k==='im';
@@ -1307,7 +1307,7 @@ function drawLCD(){
   }
   /* an integer always shows its decimal point after the last digit, as on the real display (not in BASE-N) */
   const lastC=cells[cells.length-1];
-  if(lastC&&/[0-9]/.test(lastC.ch||'')&&!cells.some(c=>c.dp)&&cells.every(c=>/[0-9\-−]/.test(c.ch||''))&&!(bi&&/^[dhbo]$/.test(bi)))lastC.dp=1;
+  if(lastC&&/[0-9]/.test(lastC.ch||'')&&!cells.some(c=>c.dp)&&cells.every(c=>/[0-9\-−]/.test(c.ch||''))&&!(bi&&/^[dHbo]$/.test(bi)))lastC.dp=1;
   const v=cells.slice(-10),o=10-v.length;
   v.forEach((c,i)=>{const x=L2.x0+(o+i)*L2.p,d=lcdSeg(x,L2.y0,L2.w,L2.h,L2.th,L2.tv,L2.sk,c.s,L2.cf,L2.gm);c.bl?segsB+=d:segs+=d;
    if(c.dp)P[c.bl?1:0]+=`M${(x+L2.dp[0]).toFixed(3)},${(L2.y0+L2.dp[1]).toFixed(3)}h${L2.dp[2]}v${L2.dp[3]}h-${L2.dp[2]}z`});
