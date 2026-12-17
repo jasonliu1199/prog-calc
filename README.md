@@ -9,6 +9,5 @@
 ## 聲明
 
 非官方網頁複刻，同 Casio 冇關係，亦未經 Casio 或香港考試及評核局認可。
-CASIO、fx-50FH II、SUPER-FX PLUS 係 Casio Computer Co., Ltd. 嘅商標；H.K.E.A.A. APPROVED 係香港考試及評核局嘅認可字樣，只用嚟還原原機外觀。
 
-Unofficial recreation, not affiliated with or endorsed by Casio Computer Co., Ltd. or the HKEAA. CASIO, fx-50FH II and SUPER-FX PLUS are trademarks of Casio Computer Co., Ltd.
+Unofficial recreation, not affiliated with or endorsed by Casio Computer Co., Ltd. or the HKEAA.
