@@ -169,6 +169,7 @@ details>*:last-child{margin-bottom:12px}
 #lcdv .lf{font-family:"DotGothic16",monospace}
 /* ===== phones: the calculator as large as the screen allows ===== */
 .facetabs{display:none}
+.memside{display:none}
 @media (max-width:899px){
  header{padding:6px 8px 4px;gap:8px}
  h1{display:none}
@@ -185,6 +186,17 @@ details>*:last-child{margin-bottom:12px}
  .facetabs button{flex:1;height:100%;border:0;padding:0;background:none;border-radius:999px;color:var(--mute);font-weight:500;font-size:3.57cqw;white-space:nowrap}
  .facetabs button[aria-selected=true]{background:var(--ink);color:#16181b}
  body:has(#calc.on) .c-brand{display:none}
+ /* stored values in the space beside the calculator, when the screen leaves room for them */
+ #calc{position:relative}
+ .memside{display:block;position:absolute;right:6px;top:10px;container-type:inline-size;
+  width:calc((100% - min(100% - 8px,(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px) * 81.2 / 163.2)) / 2 - 10px)}
+ .memin{display:none;flex-direction:column;gap:4px}
+ @container (min-width:76px){.memin{display:flex}}
+ .memin h3{margin:0 0 2px;font-size:12px;font-weight:500;color:var(--mute)}
+ .memin button{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px;font:12px/1.25 "JetBrains Mono",monospace}
+ .memin b{color:#ff8a8f;font-weight:700}
+ .memin span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;letter-spacing:-.2px}
+ .memin button.z span{color:var(--mute)}
 }
 </style>
 </head>
@@ -1491,6 +1503,7 @@ function openEditorAt(k,pos){loadSlot(k);setTab('prog');if(pos!=null){code.focus
 const vtxt=v=>isC(v)?cxStr(v):fmtT(v);
 function renderVars(){
  $('#vars').innerHTML=[...VARS,'Ans'].map(v=>`<button type="button" data-v="${v}"><b>${v}</b><span>${esc(vtxt(v==='Ans'?S.ans:S.vars[v]))}</span></button>`).join('');
+ const ms=$('#memin');if(ms)ms.innerHTML='<h3>記憶</h3>'+[...VARS,'Ans'].map(v=>{const x=v==='Ans'?S.ans:S.vars[v];return`<button type="button" data-v="${v}" class="${x===0?'z':''}"><b>${v}</b><span>${esc(vtxt(x))}</span></button>`}).join('');
 }
 function renderData(){
  $('#stype').textContent='統計類型：'+STYPES.find(t=>t[0]===S.stype)[1]+(S.mode==='STAT'?'':'（計算機撳 MODE 3 入 STAT 模式）');
@@ -1603,6 +1616,9 @@ $('#copy').onclick=async e=>{
 };
 $('#clr').onclick=()=>{if(!code.value&&!pname.value)return;confirmDlg('清空 P'+(UI.slot+1)+' 嘅程式同名稱？','清空',()=>{const p=P[UI.slot];p.code='';p.name='';touch(UI.slot);loadSlot(UI.slot)})};
 $('#vars').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)varDlg(b.dataset.v)});
+/* phones: stored values beside the calculator (CSS shows them only when there is room) */
+{const ms=document.createElement('div');ms.className='memside';ms.innerHTML='<div class="memin" id="memin" aria-label="記憶"></div>';$('#calc').appendChild(ms);
+ ms.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)varDlg(b.dataset.v)});renderVars()}
 const vib=$('#vib');vib.checked=S.vib;vib.onchange=()=>{S.vib=vib.checked;save();if(S.vib)buzz()};
 const vibx=$('#vibx');vibx.checked=S.vibx;vibx.onchange=()=>{S.vibx=vibx.checked;save();if(S.vibx&&S.vib)buzz()};
 $('#dt').addEventListener('change',e=>{const t=e.target;if(!t.dataset.f)return;const v=Number(t.value);if(!isFinite(v)||t.value==='')return;S.data[+t.dataset.i][t.dataset.f]=v;save();renderSum()});
