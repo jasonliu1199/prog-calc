@@ -765,6 +765,7 @@ function keyUp(el){if(!el)return;const n=el._n;setTimeout(()=>{if(el._n===n)el.c
 
 /* ================= calculator state ================= */
 const TOK=s=>typeof s==='object'?s:s==='10^('?{d:s,s:'⏨('}:{d:s,s};
+let hcur=null,hshown=null;/* history entry being run / whose answer is on screen */
 let inp=[],cur=0,done=false,res=null,view=null,pend=null,hist=[],hidx=null,note='',label='',lastRun=null,resFlags={},resMode='COMP';
 const vm={st:'idle',c:null,pc:0,timer:0,origin:null,ask:null,shown:0,err:null,menu:null,list:null,mode:'COMP',fr:null,confirm:null};
 const srcOf=a=>a.map(t=>t.s).join('');
@@ -800,10 +801,14 @@ function step(){
 function finish(){
  vm.st='idle';done=true;res=S.ans;resFlags=vm.c.flags||{};resMode=vm.mode;
  view=resFlags.frac&&!isC(res)&&fracStr(res)?{k:'frac'}:null;
+ /* history keeps each calculation's answer, so ▲/▼ can show expression and answer together */
+ if(hcur&&vm.origin&&vm.origin.comp){hcur.r=res;hcur.fl=resFlags;hcur.m=resMode;hcur.v=view;hshown=hcur}hcur=null;
  save();render();renderVars();
 }
 function fail(e){
  clearTimeout(vm.timer);
+ /* a calculation that ends in an error stays out of the history */
+ if(hcur&&hcur.r===undefined){const i=hist.lastIndexOf(hcur);if(i>=0)hist.splice(i,1)}hcur=null;
  vm.err={kind:ERRNAME[e.kind]?e.kind:(e instanceof RangeError?'Stack':'Syntax'),pos:e.pos,origin:vm.origin};
  vm.st='err';render();
 }
@@ -841,7 +846,7 @@ function exec(){
  if(!inp.length)return render();
  const a=inp.slice();
  if(!hist.length||srcOf(hist[hist.length-1])!==srcOf(a)){hist.push(a);if(hist.length>30)hist.shift()}
- hidx=null;
+ hidx=null;hcur=hist[hist.length-1];
  runSrc(srcOf(a),'',{comp:true},S.mode==='STAT'?'COMP':S.mode);
  if(lastRun)lastRun.inp=a;
 }
@@ -1128,9 +1133,12 @@ function press(id){
   case 'up':case 'down':
    if(!asking&&S.mode==='STAT'&&S.data.length&&(done||!inp.length)){const n=deItems().length;vm.de={i:id==='up'?n-1:0};vm.st='dedit';inp=[];cur=0;done=false;label='';note='';return render()}
    if(asking||!hist.length)return render();
-   if(id==='up')hidx=hidx==null?hist.length-1:Math.max(0,hidx-1);
+   if(id==='up'){if(hidx==null){hidx=hist.length-1;if(done&&hist[hidx]===hshown&&hidx>0)hidx--}else hidx=Math.max(0,hidx-1)}
    else if(hidx==null)return render();else hidx++;
-   if(hidx>=hist.length){hidx=null;inp=[];cur=0}else{inp=hist[hidx].slice();cur=inp.length}
+   if(hidx>=hist.length){hidx=null;inp=[];cur=0}
+   else{const h=hist[hidx];inp=h.slice();cur=inp.length;
+    /* show the calculation with its answer; ← / → then edit it, EXE runs it again */
+    if(h.r!==undefined){done=true;res=h.r;resFlags=h.fl||{};resMode=h.m||S.mode;view=h.v||null;label='';note='';lastRun=null;hshown=h;return render()}}
    done=false;label='';note='';view=null;return render();
   case 'mplus':{
    if(al){insert('M');return render()}
