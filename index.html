@@ -166,6 +166,21 @@ details>*:last-child{margin-bottom:12px}
 #lcdv .lk{fill:#1c2326}
 #lcdv .lw{fill:#d3dfde}
 #lcdv .lf{font-family:"DotGothic16",monospace}
+/* ===== phones: tab buttons in the top-left corner, calculator as large as the screen allows ===== */
+@media (max-width:899px){
+ header{padding:6px 8px 4px;gap:8px}
+ h1{display:none}
+ nav{margin-left:0}
+ nav button{height:34px;padding:0 12px;font-size:14px}
+ #calc{padding:0 4px 6px}
+ .case{width:min(100%,calc((100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 56px) * 81.2 / 163.2))}
+ /* wide phones and the iPhone Duo inner screen: when the calculator leaves room beside it,
+    the buttons float in that corner and the calculator gets the full height (set by fitPhone) */
+ :root.side body:has(#calc.on) header{position:fixed;z-index:6;top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(env(safe-area-inset-left,0px) + 8px);padding:0}
+ :root.side body:has(#calc.on) nav{flex-direction:column;border-radius:20px}
+ :root.side body:has(#calc.on) main{padding-top:8px}
+ :root.side .case{width:min(100%,calc((100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 14px) * 81.2 / 163.2))}
+}
 </style>
 </head>
 <body>
@@ -1549,6 +1564,17 @@ cs.addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;const b=e.t
  }}
 $('#t-calc').onclick=()=>setTab('calc');
 $('#t-prog').onclick=()=>setTab('prog');
+/* phones: float the tab buttons beside the calculator when it leaves enough room there */
+{const R=document.documentElement,mq=matchMedia('(max-width:899px)'),tabs=[...document.querySelectorAll('nav button')];
+ const fitPhone=()=>{
+  let side=false;
+  if(mq.matches){const b=getComputedStyle(document.body),
+   w=document.body.clientWidth-parseFloat(b.paddingLeft)-parseFloat(b.paddingRight),
+   h=innerHeight-parseFloat(b.paddingTop)-parseFloat(b.paddingBottom)-14,
+   cw=Math.min(w-8,h*81.2/163.2),nw=Math.max(...tabs.map(t=>t.offsetWidth))+6;
+   side=(w-cw)/2>=nw+12}
+  R.classList.toggle('side',side)};
+ fitPhone();addEventListener('resize',fitPhone);addEventListener('load',fitPhone);mq.addEventListener('change',fitPhone)}
 $('#slots').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)loadSlot(+b.dataset.p)});
 $('#sym').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
