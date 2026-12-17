@@ -167,6 +167,7 @@ details>*:last-child{margin-bottom:12px}
 #lcdv .lw{fill:#d3dfde}
 #lcdv .lf{font-family:"DotGothic16",monospace}
 /* ===== phones: the calculator as large as the screen allows ===== */
+.facetabs{display:none}
 @media (max-width:899px){
  header{padding:6px 8px 4px;gap:8px}
  h1{display:none}
@@ -175,10 +176,13 @@ details>*:last-child{margin-bottom:12px}
  #calc{padding:6px 4px}
  .case{width:min(100%,calc((100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px) * 81.2 / 163.2))}
  /* calculator tab: the tab buttons sit on the face left of the solar panel, where the maker's marks
-    used to be, so no row above the calculator is needed (position and size set by placeTabs) */
- body:has(#calc.on) header{position:fixed;z-index:6;padding:0;gap:0;left:var(--nx,8px);top:var(--ny,8px);width:var(--nw,auto)}
- body:has(#calc.on) nav{width:100%;height:var(--nh,40px);padding:calc(var(--u,4px) * .45)}
- body:has(#calc.on) nav button{flex:1;height:100%;padding:0;font-size:calc(var(--u,4px) * 2.9)}
+    used to be, so no row above the calculator is needed. They live inside the calculator and are sized
+    in its own units (viewBox x 6.66 to 34.9, centred on the panel's 7.51 to 18.09), so they stay in
+    place through rotation and resizing without any script */
+ body:has(#calc.on) header{display:none}
+ .facetabs{display:flex;position:absolute;z-index:6;left:8.94cqw;top:10.96cqw;width:34.73cqw;height:11.08cqw;padding:.55cqw;background:#0c0d0f;border-radius:999px}
+ .facetabs button{flex:1;height:100%;border:0;padding:0;background:none;border-radius:999px;color:var(--mute);font-weight:500;font-size:3.57cqw;white-space:nowrap}
+ .facetabs button[aria-selected=true]{background:var(--ink);color:#16181b}
  body:has(#calc.on) .c-brand{display:none}
 }
 </style>
@@ -1564,15 +1568,10 @@ cs.addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;const b=e.t
  }}
 $('#t-calc').onclick=()=>setTab('calc');
 $('#t-prog').onclick=()=>setTab('prog');
-/* phones, calculator tab: lay the tab buttons on the face left of the solar panel
-   (viewBox units: x 6.66 to 34.9, centred on the panel's 7.51 to 18.09) */
-{const R=document.documentElement.style,mq=matchMedia('(max-width:899px)'),cs=$('#case');
- const placeTabs=()=>{if(!mq.matches||!cs.offsetWidth)return;
-  const b=cs.getBoundingClientRect(),u=b.width/81.2,px=v=>v+'px';
-  R.setProperty('--u',px(u));R.setProperty('--nx',px(b.left+(6.66+.6)*u));R.setProperty('--ny',px(b.top+(8.3+.6)*u));
-  R.setProperty('--nw',px(28.2*u));R.setProperty('--nh',px(9*u))};
- placeTabs();addEventListener('resize',placeTabs);addEventListener('load',placeTabs);
- if(window.ResizeObserver)new ResizeObserver(placeTabs).observe(cs);mq.addEventListener('change',placeTabs)}
+/* phones, calculator tab: the tab buttons drawn on the face (shown by CSS only on phones) */
+{const ft=document.createElement('div');ft.className='facetabs';
+ ft.innerHTML='<button type="button" aria-selected="true">計算機</button><button type="button" aria-selected="false">程式後台</button>';
+ $('#case').appendChild(ft);ft.lastChild.onclick=()=>setTab('prog')}
 $('#slots').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)loadSlot(+b.dataset.p)});
 $('#sym').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
