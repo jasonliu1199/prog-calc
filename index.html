@@ -136,8 +136,8 @@ details>*:last-child{margin-bottom:12px}
 .c-khand{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}.c-khand.c-red{stroke:#e2553f}
 .c-kglyph{fill:none;stroke:#fff;stroke-width:.4;stroke-linejoin:round;stroke-linecap:round}
 .c-br{fill:none;stroke-width:.2}
-.c-key{transform-box:fill-box;transform-origin:50% 50%;transition:transform 140ms ease-out,filter 140ms ease-out}
-.c-key .c-kshadow{transition:opacity 140ms}
+.c-key{transform-box:fill-box;transform-origin:50% 50%;transition:transform 50ms ease-out,filter 50ms ease-out}
+.c-key .c-kshadow{transition:opacity 50ms}
 .c-key.down{transform:translateY(5%) scale(.93);filter:brightness(1.6);transition:none}
 .c-key.down .c-kshadow{opacity:0;transition:none}
 #case.sh [data-key=shift] .c-ktop,#case.al [data-key=alpha] .c-ktop{stroke:var(--org);stroke-width:.55}
@@ -170,6 +170,7 @@ details>*:last-child{margin-bottom:12px}
 /* ===== phones: the calculator as large as the screen allows ===== */
 .facetabs{display:none}
 .memside{display:none}
+.memb{display:none}
 @media (max-width:899px){
  header{padding:6px 8px 4px;gap:8px}
  h1{display:none}
@@ -188,14 +189,20 @@ details>*:last-child{margin-bottom:12px}
  body:has(#calc.on) .c-brand{display:none}
  /* stored values in the space beside the calculator, when the screen leaves room for them */
  #calc{position:relative}
- .memside{display:block;position:absolute;right:6px;top:10px;container-type:inline-size;
-  width:calc((100% - min(100% - 8px,(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px) * 81.2 / 163.2)) / 2 - 10px)}
- .memin{display:none;flex-direction:column;gap:4px}
- @container (min-width:76px){.memin{display:flex}}
+ /* room beside it (iPhone Duo): calculator to the left, values in a column on the right */
+ html.memroom #calc{justify-content:flex-start}
+ html.memroom .case{margin-left:0}
+ html.memroom .memside{display:block;position:absolute;right:6px;top:10px;
+  width:min(170px,calc(100% - min(100% - 8px,(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px) * 81.2 / 163.2) - 22px))}
+ .memin{display:flex;flex-direction:column;gap:4px}
+ /* no room: a 記憶 button on the solar panel opens them in a small window */
+ html:not(.memroom) .memb{display:block}
+ .memb{position:absolute;z-index:6;right:14.9cqw;top:10.96cqw;height:11.08cqw;padding:0 3.6cqw;border:0;border-radius:999px;background:#0c0d0f;color:var(--ink);font-weight:500;font-size:3.57cqw}
+ .dvars{margin:0 0 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
  .memin h3{margin:0 0 2px;font-size:12px;font-weight:500;color:var(--mute)}
  .memin button{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:3px 6px;font:12px/1.25 "JetBrains Mono",monospace}
  .memin b{color:#ff8a8f;font-weight:700}
- .memin span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;letter-spacing:-.2px}
+ .memin span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
  .memin button.z span{color:var(--mute)}
 }
 </style>
@@ -752,9 +759,9 @@ function buzz(){
  if(CANVIB){try{navigator.vibrate(S.vibx?45:25)}catch(e){}return}
  iosTap();
 }
-/* key art press: shows at once, stays at least 150 ms so a quick tap is still seen */
+/* key art press: shows at once, stays at least 70 ms so a quick tap is still seen */
 function keyDn(el){if(!el)return;el._n=(el._n||0)+1;el._t=performance.now();el.classList.add('down')}
-function keyUp(el){if(!el)return;const n=el._n;setTimeout(()=>{if(el._n===n)el.classList.remove('down')},Math.max(0,150-(performance.now()-(el._t||0))))}
+function keyUp(el){if(!el)return;const n=el._n;setTimeout(()=>{if(el._n===n)el.classList.remove('down')},Math.max(0,70-(performance.now()-(el._t||0))))}
 
 /* ================= calculator state ================= */
 const TOK=s=>typeof s==='object'?s:s==='10^('?{d:s,s:'⏨('}:{d:s,s};
@@ -1616,9 +1623,16 @@ $('#copy').onclick=async e=>{
 };
 $('#clr').onclick=()=>{if(!code.value&&!pname.value)return;confirmDlg('清空 P'+(UI.slot+1)+' 嘅程式同名稱？','清空',()=>{const p=P[UI.slot];p.code='';p.name='';touch(UI.slot);loadSlot(UI.slot)})};
 $('#vars').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)varDlg(b.dataset.v)});
-/* phones: stored values beside the calculator (CSS shows them only when there is room) */
+/* phones: stored values beside the calculator when the screen leaves room (calculator then sits left),
+   otherwise a 記憶 button on the face opens them in a small window */
 {const ms=document.createElement('div');ms.className='memside';ms.innerHTML='<div class="memin" id="memin" aria-label="記憶"></div>';$('#calc').appendChild(ms);
- ms.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)varDlg(b.dataset.v)});renderVars()}
+ ms.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)varDlg(b.dataset.v)});renderVars();
+ const room=()=>{const w=innerWidth,h=innerHeight,cw=Math.min(w-8,(h-12)*81.2/163.2);document.documentElement.classList.toggle('memroom',w<900&&w-cw-26>=84)};
+ room();addEventListener('resize',room);addEventListener('orientationchange',()=>{room();setTimeout(room,300);setTimeout(room,900)});
+ if(window.visualViewport)visualViewport.addEventListener('resize',room);
+ const mb=document.createElement('button');mb.type='button';mb.className='memb';mb.textContent='記憶';$('#case').appendChild(mb);
+ mb.onclick=()=>openDlg('<h3>記憶</h3><div class="vars dvars">'+[...VARS,'Ans'].map(v=>`<button type="button" data-v="${v}"><b>${v}</b><span>${esc(vtxt(v==='Ans'?S.ans:S.vars[v]))}</span></button>`).join('')+'</div><div class="acts"><button type="button" id="dn">關閉</button></div>',
+  b=>{b.querySelector('#dn').onclick=closeDlg;b.querySelector('.dvars').onclick=e=>{const x=e.target.closest('[data-v]');if(x)varDlg(x.dataset.v)}});}
 const vib=$('#vib');vib.checked=S.vib;vib.onchange=()=>{S.vib=vib.checked;save();if(S.vib)buzz()};
 const vibx=$('#vibx');vibx.checked=S.vibx;vibx.onchange=()=>{S.vibx=vibx.checked;save();if(S.vibx&&S.vib)buzz()};
 $('#dt').addEventListener('change',e=>{const t=e.target;if(!t.dataset.f)return;const v=Number(t.value);if(!isFinite(v)||t.value==='')return;S.data[+t.dataset.i][t.dataset.f]=v;save();renderSum()});
