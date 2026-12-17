@@ -136,9 +136,10 @@ details>*:last-child{margin-bottom:12px}
 .c-khand{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}.c-khand.c-red{stroke:#e2553f}
 .c-kglyph{fill:none;stroke:#fff;stroke-width:.4;stroke-linejoin:round;stroke-linecap:round}
 .c-br{fill:none;stroke-width:.2}
-.c-key{transition:transform 60ms,filter 60ms}
-.c-key.down{transform:translateY(.28px);filter:brightness(1.35)}
-.c-key.down .c-kshadow{opacity:.12}
+.c-key{transform-box:fill-box;transform-origin:50% 50%;transition:transform 140ms ease-out,filter 140ms ease-out}
+.c-key .c-kshadow{transition:opacity 140ms}
+.c-key.down{transform:translateY(5%) scale(.93);filter:brightness(1.6);transition:none}
+.c-key.down .c-kshadow{opacity:0;transition:none}
 #case.sh [data-key=shift] .c-ktop,#case.al [data-key=alpha] .c-ktop{stroke:var(--org);stroke-width:.55}
 /* LCD text sits on the traced glass; sizes follow the real segment and dot pitch */
 .lcd{position:absolute;background:none;box-shadow:none;border-radius:0;padding:2.1cqw 3cqw 1.6cqw 2.6cqw;color:#1c2326;overflow:hidden;display:flex;flex-direction:column}
@@ -233,6 +234,7 @@ details>*:last-child{margin-bottom:12px}
   </div>
   <p class="note" id="sync">程式儲存喺呢部機。</p>
   <label class="tog"><input type="checkbox" id="vib"> 按鍵震動回饋</label>
+  <label class="tog"><input type="checkbox" id="vibx"> 加強震動（iPhone 會一次過震兩下）</label>
   <h2>變數</h2>
   <div class="vars" id="vars"></div>
   <h2>STAT 數據</h2>
@@ -329,7 +331,7 @@ const STATV=['n','Σx','Σx²','Σy','Σy²','Σxy','Σx³','Σx²y','Σx⁴','x
 const STATP=['x̂','ŷ','x̂1','x̂2'];
 
 /* ================= state ================= */
-const S={vars:Object.fromEntries([...VARS].map(v=>[v,0])),ans:0,ang:'D',mode:'COMP',stype:'1VAR',base:10,disp:{k:'Norm',n:1},fmode:'ab/c',cfmt:'rect',freq:true,ctr:0x13,data:[],fv:{},vib:true,shift:false,alpha:false,ins:true};
+const S={vars:Object.fromEntries([...VARS].map(v=>[v,0])),ans:0,ang:'D',mode:'COMP',stype:'1VAR',base:10,disp:{k:'Norm',n:1},fmode:'ab/c',cfmt:'rect',freq:true,ctr:0x13,data:[],fv:{},vib:true,vibx:false,shift:false,alpha:false,ins:true};
 let P=EX.map(e=>({name:e.name+'（範例）',code:e.code,mode:'COMP',updated:0}));
 const UI={tab:'calc',slot:0};
 /* LCD contrast: hex levels 00–14 in normal use (self-test shows 00–1F), default 13 */
@@ -349,6 +351,7 @@ try{
   if(Array.isArray(j.data))S.data=j.data.filter(p=>p&&isFinite(p.x)).map(p=>({x:+p.x,y:+p.y||0,f:isFinite(p.f)?+p.f:1}));
   if(j.fv&&typeof j.fv==='object')for(const k in j.fv)if(typeof j.fv[k]==='number')S.fv[k]=j.fv[k];
   if(j.vib===false)S.vib=false;
+  if(j.vibx===true)S.vibx=true;
   if(Number.isInteger(j.ctr)&&j.ctr>=0&&j.ctr<=CTRMAX)S.ctr=j.ctr;
   if(Array.isArray(j.P))j.P.forEach((p,k)=>{if(k<4&&p&&typeof p.code==='string')P[k]={name:String(p.name||''),code:p.code,mode:['COMP','CMPLX','BASE'].includes(p.mode)?p.mode:'COMP',updated:+p.updated||0}});
   if(j.UI){if(j.UI.tab==='prog')UI.tab='prog';if(j.UI.slot>=0&&j.UI.slot<4)UI.slot=j.UI.slot|0}
@@ -734,9 +737,12 @@ const CANVIB=typeof navigator.vibrate==='function';
 function iosTap(){try{const l=document.createElement('label');l.setAttribute('aria-hidden','true');l.style.display='none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);document.head.appendChild(l);l.click();l.remove()}catch(e){}}
 function buzz(){
  if(!S.vib)return;
- if(CANVIB){try{navigator.vibrate(12)}catch(e){}return}
+ if(CANVIB){try{navigator.vibrate(S.vibx?45:25)}catch(e){}return}
  iosTap();
 }
+/* key art press: shows at once, stays at least 150 ms so a quick tap is still seen */
+function keyDn(el){if(!el)return;el._n=(el._n||0)+1;el._t=performance.now();el.classList.add('down')}
+function keyUp(el){if(!el)return;const n=el._n;setTimeout(()=>{if(el._n===n)el.classList.remove('down')},Math.max(0,150-(performance.now()-(el._t||0))))}
 
 /* ================= calculator state ================= */
 const TOK=s=>typeof s==='object'?s:s==='10^('?{d:s,s:'⏨('}:{d:s,s};
@@ -936,8 +942,8 @@ const kh=k=>{
  [...KA,...KB,...KN].forEach(k=>{if(Array.isArray(k))lab[k[0]]=LBL[k[0]]||k[1].replace(/<[^>]+>/g,'').replace('▫','')});
  document.querySelectorAll('.hits [data-k]').forEach(r=>{r.setAttribute('role','button');r.setAttribute('tabindex','0');r.setAttribute('aria-label',lab[r.dataset.k]||r.dataset.k)});}
 {const art=k=>document.querySelector('.skin [data-key="'+k+'"]');let held=null;
- const up=()=>{if(held){held.classList.remove('down');held=null}};
- document.querySelector('.hits').addEventListener('pointerdown',e=>{const r=e.target.closest('[data-k]');if(!r)return;up();held=art(r.dataset.keyRef||'');if(held)held.classList.add('down')});
+ const up=()=>{if(held){keyUp(held);held=null}};
+ document.querySelector('.hits').addEventListener('pointerdown',e=>{const r=e.target.closest('[data-k]');if(!r)return;up();held=art(r.dataset.keyRef||'');keyDn(held)});
  ['pointerup','pointercancel','pointerleave'].forEach(t=>document.querySelector('.hits').addEventListener(t,up));
  document.querySelector('.hits').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.k){e.preventDefault();buzz();press(e.target.dataset.k)}});}
 const DIG={'0':0,'1':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9};
@@ -1548,7 +1554,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.hidden)closeDl
 /* ================= events ================= */
 const cs=$('#case');
 cs.addEventListener('pointerdown',e=>{if(CANVIB&&e.target.closest('[data-k]'))buzz()});
-cs.addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;const b=e.target.closest('[data-k]');if(b){if(!CANVIB&&b.tagName!=='LABEL')buzz();press(b.dataset.k)}});
+cs.addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;const b=e.target.closest('[data-k]');if(b){if(!CANVIB&&(b.tagName!=='LABEL'||S.vibx))buzz();press(b.dataset.k)}});
 /* iPhone: Safari only gives a haptic tap when the user's own finger toggles a switch,
    so each key gets an invisible <label><input switch></label> laid exactly over it. */
 {const IOSH=!CANVIB||/[?&]ioshap/.test(location.search),hits=document.querySelector('.hits');
@@ -1562,8 +1568,8 @@ cs.addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;const b=e.t
    Object.assign(ov.style,{left:(o.left-p.left)+'px',top:(o.top-p.top)+'px',width:o.width+'px',height:o.height+'px'});
    rs.forEach((r,i)=>{const b=r.getBoundingClientRect();Object.assign(labs[i].style,{left:(b.left-o.left)+'px',top:(b.top-o.top)+'px',width:b.width+'px',height:b.height+'px'})})};
   place();addEventListener('resize',place);addEventListener('load',place);if(window.ResizeObserver)new ResizeObserver(place).observe(par);
-  let held=null;const up=()=>{if(held){held.classList.remove('down');held=null}};
-  ov.addEventListener('pointerdown',e=>{const l=e.target.closest('label');if(!l)return;up();held=document.querySelector('.skin [data-key="'+l.dataset.keyRef+'"]');if(held)held.classList.add('down')});
+  let held=null;const up=()=>{if(held){keyUp(held);held=null}};
+  ov.addEventListener('pointerdown',e=>{const l=e.target.closest('label');if(!l)return;up();held=document.querySelector('.skin [data-key="'+l.dataset.keyRef+'"]');keyDn(held)});
   ['pointerup','pointercancel','pointerleave'].forEach(t=>ov.addEventListener(t,up));
  }}
 $('#t-calc').onclick=()=>setTab('calc');
@@ -1598,6 +1604,7 @@ $('#copy').onclick=async e=>{
 $('#clr').onclick=()=>{if(!code.value&&!pname.value)return;confirmDlg('清空 P'+(UI.slot+1)+' 嘅程式同名稱？','清空',()=>{const p=P[UI.slot];p.code='';p.name='';touch(UI.slot);loadSlot(UI.slot)})};
 $('#vars').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)varDlg(b.dataset.v)});
 const vib=$('#vib');vib.checked=S.vib;vib.onchange=()=>{S.vib=vib.checked;save();if(S.vib)buzz()};
+const vibx=$('#vibx');vibx.checked=S.vibx;vibx.onchange=()=>{S.vibx=vibx.checked;save();if(S.vibx&&S.vib)buzz()};
 $('#dt').addEventListener('change',e=>{const t=e.target;if(!t.dataset.f)return;const v=Number(t.value);if(!isFinite(v)||t.value==='')return;S.data[+t.dataset.i][t.dataset.f]=v;save();renderSum()});
 $('#dt').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){S.data.splice(+b.dataset.del,1);save();renderData()}});
 $('#dadd').onclick=()=>{S.data.push({x:0,y:0,f:1});save();renderData();const ins=$('#dt').querySelectorAll('input[data-f=x]');ins[ins.length-1]&&ins[ins.length-1].focus()};
